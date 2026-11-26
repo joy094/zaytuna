@@ -1,4 +1,4 @@
-//src/components/AdminRoute/AdminRoute.jsx
+// src/components/AdminRoute/AdminRoute.jsx
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/auth";
@@ -8,39 +8,86 @@ import Redirect from "../Redirect";
 
 const AdminRoute = () => {
   const [ok, setOk] = useState(false);
-  const [loading, setLoading] = useState(true); // লোডিং স্টেট যোগ করা হয়েছে
-  const [auth, setAuth] = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [auth] = useAuth();
 
   useEffect(() => {
+    let isMounted = true;
+
     const authCheck = async () => {
       try {
-        const res = await axios.get("/api/v1/auth/admin-auth");
-        if (res.data.ok) {
-          setOk(true);
-        } else {
-          setOk(false);
+        setLoading(true);
+        const token = auth?.token;
+
+        if (!token) {
+          if (isMounted) {
+            setOk(false);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // axios ডিফল্ট হেডার নিশ্চিত করা এবং রিকোয়েস্টেও হেডার পাঠানো
+        axios.defaults.headers.common["Authorization"] = token;
+
+        const res = await axios.get("/api/v1/auth/admin-auth", {
+          headers: {
+            Authorization: token,
+          },
+        });
+
+        if (isMounted) {
+          setOk(Boolean(res.data?.ok));
         }
       } catch (error) {
-        setOk(false);
+        if (isMounted) {
+          setOk(false);
+        }
       } finally {
-        setLoading(false); // চেক শেষ হলে লোডিং ফলস হবে
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    if (auth?.token) {
-      authCheck();
-    } else {
-      // যদি টোকেনই না থাকে, তবে লোডিং বন্ধ করে রিডাইরেক্টে পাঠাবে
-      setLoading(false);
-    }
+    authCheck();
+
+    return () => {
+      isMounted = false;
+    };
   }, [auth?.token]);
 
-  // ১. যখন টোকেন ভেরিফাই হচ্ছে, তখন শুধু একটি সাদা স্ক্রিন বা ছোট স্পিনার দেখাবে
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: "60vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "12px",
+          color: "#064e3b",
+          fontWeight: 500,
+        }}
+      >
+        <div
+          style={{
+            width: "36px",
+            height: "36px",
+            border: "4px solid #d1fae5",
+            borderTopColor: "#059669",
+            borderRadius: "50%",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <span>অ্যাডমিন যাচাই করা হচ্ছে...</span>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
-  // ২. যদি ভেরিফিকেশন সফল হয় (ok === true), তবে অ্যাডমিন ড্যাশবোর্ড দেখাবে
-  // ৩. যদি ব্যর্থ হয়, তবে আপনার বানানো Redirect কম্পোনেন্টটি কল হবে
-  return ok ? <Outlet /> : <Redirect path="" />;
+  return ok ? <Outlet /> : <Redirect path="/login" />;
 };
 
 export default AdminRoute;

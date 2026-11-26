@@ -1,6 +1,6 @@
 // src/components/pages/Admission.jsx
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/auth";
 import { toast } from "react-toastify";
@@ -10,31 +10,55 @@ import "./Admission.css";
 
 export default function Admission() {
   const [activeSection, setActiveSection] = useState("main");
+  const [auth] = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
+  const loginToastShownRef = useRef(false);
+
+  // লগইন না থাকলে বাংলা নোটিফিকেশন দেখিয়ে লগইন পেজে নেওয়ার হেল্পার
+  const redirectToLoginWithNotice = (returnPath = "/admissions") => {
+    if (!loginToastShownRef.current) {
+      loginToastShownRef.current = true;
+      toast.warning("অ্যাপ্লিকেশনের জন্য লগইন করতে হবে অবশ্যই।", {
+        toastId: "admission-login-required",
+      });
+    }
+    navigate("/login", { state: { from: returnPath } });
+  };
+
+  // ইউজার লগইন করলে রিফ্ল্যাগ রিসেট
+  useEffect(() => {
+    if (auth?.token || auth?.user) {
+      loginToastShownRef.current = false;
+    }
+  }, [auth]);
 
   // 🔴 হেডার মেনু থেকে লিংকে ক্লিক করলে অটো-স্ক্রল বা ফর্ম ওপেন করার লজিক
   useEffect(() => {
-    // যদি URL এ '/apply' থাকে (Apply Online মেনুর জন্য)
-    if (location.pathname.includes("/apply") || location.hash === "#apply") {
+    const wantsApplyForm =
+      location.pathname.includes("/apply") || location.hash === "#apply";
+
+    if (wantsApplyForm) {
+      if (!auth?.user && !auth?.token) {
+        setActiveSection("main");
+        redirectToLoginWithNotice(location.pathname + location.hash);
+        return;
+      }
       setActiveSection("pre-admission");
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-    // যদি হ্যাশ-লিংক থাকে (#procedure, #scholarship, #fees)
-    else if (location.hash) {
-      setActiveSection("main"); // মেইন সেকশনে ফিরে আসবে
+    } else if (location.hash) {
+      setActiveSection("main");
       setTimeout(() => {
         const element = document.getElementById(location.hash.replace("#", ""));
         if (element) {
           element.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       }, 100);
-    }
-    // সাধারণ ভিজিটের ক্ষেত্রে
-    else {
+    } else {
       setActiveSection("main");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [location]);
+  }, [location, auth]);
 
   return (
     <Layout title={"Admissions - Madrasatuz Zaytuna International"}>
@@ -42,7 +66,10 @@ export default function Admission() {
         <div className="admission-wrap">
           {/* Main Dashboard */}
           {activeSection === "main" && (
-            <AdmissionMain onNavigate={setActiveSection} />
+            <AdmissionMain
+              onNavigate={setActiveSection}
+              onRequireLogin={redirectToLoginWithNotice}
+            />
           )}
 
           {/* Pre-Admission Form */}
@@ -63,17 +90,15 @@ export default function Admission() {
 // ==========================================
 // 1. Main Admission Dashboard Component
 // ==========================================
-function AdmissionMain({ onNavigate }) {
+function AdmissionMain({ onNavigate, onRequireLogin }) {
   const [auth] = useAuth();
-  const navigate = useNavigate();
 
   const handleStartAdmission = () => {
-    if (!auth?.user) {
-      toast.warning("Please login to fill out the admission form!");
-      navigate("/login", { state: "/admissions" });
-    } else {
-      onNavigate("pre-admission");
+    if (!auth?.user && !auth?.token) {
+      onRequireLogin("/admissions#apply");
+      return;
     }
+    onNavigate("pre-admission");
   };
 
   return (
@@ -96,17 +121,12 @@ function AdmissionMain({ onNavigate }) {
 
         <div className="adm-action-row mt-s">
           <button
+            type="button"
             className="adm-btn adm-btn-primary"
             onClick={handleStartAdmission}
           >
             Apply Online <i className="fa-solid fa-arrow-right"></i>
           </button>
-          {/* <button
-            className="adm-btn adm-btn-outline"
-            onClick={() => onNavigate("admission-form")}
-          >
-            Admission Form (After Offer)
-          </button> */}
         </div>
       </div>
 
@@ -188,48 +208,6 @@ function AdmissionMain({ onNavigate }) {
         </div>
       </div>
 
-      {/* 🔴 NEW: Waiver and Scholarship (#scholarship) */}
-      {/* <div className="adm-section-title mt-l" id="scholarship">
-        <h2>Waiver and Scholarship</h2>
-        <p className="adm-muted">
-          Ensuring quality education is accessible for deserving families.
-        </p>
-      </div>
-      <div className="adm-fgrid">
-        <div className="adm-card" style={{ borderTop: "4px solid #059669" }}>
-          <div className="card-icon">
-            <i className="fa-solid fa-award"></i>
-          </div>
-          <h4>Merit Scholarship</h4>
-          <p className="adm-muted">
-            Special tuition waivers for students demonstrating exceptional
-            academic or Hifz (memorization) excellence during the assessment.
-          </p>
-        </div>
-        <div className="adm-card" style={{ borderTop: "4px solid #059669" }}>
-          <div className="card-icon">
-            <i className="fa-solid fa-hand-holding-dollar"></i>
-          </div>
-          <h4>Financial Assistance</h4>
-          <p className="adm-muted">
-            Need-based financial aid is available for deserving families.
-            Applications are reviewed confidentially by the management
-            committee.
-          </p>
-        </div>
-        <div className="adm-card" style={{ borderTop: "4px solid #059669" }}>
-          <div className="card-icon">
-            <i className="fa-solid fa-children"></i>
-          </div>
-          <h4>Sibling Discount</h4>
-          <p className="adm-muted">
-            We offer special tuition fee waivers for families enrolling more
-            than one child at Madrasatuz Zaytuna International.
-          </p>
-        </div>
-      </div> */}
-
-      {/* Fees Section (#fees) */}
       {/* Fees Section (#fees) */}
       <div className="adm-section-title mt-l" id="fees">
         <h2>Fees Structure — Session 2027</h2>
@@ -307,7 +285,7 @@ function AdmissionMain({ onNavigate }) {
           </div>
           <p className="adm-fee-note">
             <em>
-              * Tuition is charged for all twelve months of the session (January
+              - Tuition is charged for all twelve months of the session (January
               – December), including holiday months.
             </em>
           </p>
@@ -395,6 +373,7 @@ function AdmissionMain({ onNavigate }) {
           </div>
         </div>
       </div>
+
       {/* Questions Families Ask (FAQ) */}
       <div className="adm-section-title mt-l">
         <h2>Questions families ask</h2>
@@ -425,45 +404,3 @@ function AdmissionMain({ onNavigate }) {
     </div>
   );
 }
-
-// ==========================================
-// 2. Admission Form After Offer
-// ==========================================
-// function AdmissionFormAfterOffer({ onNavigate }) {
-//   return (
-//     <div className="admission-main-container narrow">
-//       <div className="adm-page-head">
-//         <h2>Admission form (After Offer)</h2>
-//       </div>
-//       <form className="adm-card">
-//         <div className="adm-form-grid">
-//           <div className="adm-input-group">
-//             <label>Reference number</label>
-//             <input type="text" required placeholder="e.g. ZI-27-0001" />
-//           </div>
-//           <div className="adm-input-group">
-//             <label>Offer code</label>
-//             <input
-//               type="text"
-//               required
-//               inputMode="numeric"
-//               placeholder="Enter your 4 or 6 digit code"
-//             />
-//           </div>
-//         </div>
-//         <div className="adm-action-row mt-l">
-//           <button className="adm-btn adm-btn-primary" type="submit">
-//             Open Form
-//           </button>
-//           <button
-//             className="adm-btn adm-btn-outline"
-//             type="button"
-//             onClick={() => onNavigate("main")}
-//           >
-//             Cancel
-//           </button>
-//         </div>
-//       </form>
-//     </div>
-//   );
-// }
