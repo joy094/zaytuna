@@ -1,3 +1,5 @@
+//src/components/AdminRoute/Users.jsx
+
 import React, { useEffect, useState } from "react";
 
 import AdminMenu from "./AdminMenu";
@@ -7,10 +9,10 @@ import { toast } from "react-toastify";
 const Users = () => {
   const [users, setUsers] = useState([]);
 
-  // ব্যাকএন্ড থেকে সব ইউজার ডাটা নিয়ে আসার ফাংশন
+  // ব্যাকএন্ড থেকে সব ইউজার ডাটা নিয়ে আসার ফাংশন
   const getAllUsers = async () => {
     try {
-      // VPS-এ দিলে এই URL আপনার ডোমেইন বা এনভায়রনমেন্ট ভ্যারিয়েবল থেকে আসবে
+      // VPS-এ দিলে এই URL আপনার ডোমেইন বা এনভায়রনমেন্ট ভ্যারিয়েবল থেকে আসবে
       const { data } = await axios.get("/api/v1/auth/all-users");
       if (data?.success) {
         setUsers(data.users);
@@ -25,10 +27,20 @@ const Users = () => {
     getAllUsers();
   }, []);
 
+  const formatJoinedDate = (dateValue) => {
+    if (!dateValue) return "—";
+    return new Date(dateValue).toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <>
       <div className="container dashboard-grid">
-        
         <div className="content-area">
           <h1 className="page-title">All Registered Users ({users.length})</h1>
 
@@ -41,6 +53,7 @@ const Users = () => {
                   <th>Email</th>
                   <th>Phone</th>
                   <th>Role</th>
+                  <th>Joined Date</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -50,7 +63,7 @@ const Users = () => {
                     <td>{index + 1}</td>
                     <td>{u.name}</td>
                     <td>{u.email}</td>
-                    <td>{u.phone}</td>
+                    <td>{u.phone || "—"}</td>
                     <td>
                       <span
                         className={`badge ${u.role === 1 ? "bg-admin" : "bg-user"}`}
@@ -58,6 +71,7 @@ const Users = () => {
                         {u.role === 1 ? "Admin" : "User"}
                       </span>
                     </td>
+                    <td>{formatJoinedDate(u.createdAt)}</td>
                     <td>
                       <button
                         className="btn-edit"
