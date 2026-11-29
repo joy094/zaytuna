@@ -173,9 +173,16 @@ router.get("/my-applications", requireSignIn, async (req, res) => {
 // Get Notifications for Header
 router.get("/notifications", requireSignIn, async (req, res) => {
   try {
-    const user = await user_model.findById(req.user._id);
-    const isAdminUser = user.role === 1;
+    const user = await user_model.findById(req.user._id).lean();
+    if (!user) {
+      return res.status(200).send({
+        success: true,
+        notifications: [],
+        unreadCount: 0,
+      });
+    }
 
+    const isAdminUser = user.role === 1;
     const query = isAdminUser ? { forAdmin: true } : { userId: req.user._id };
 
     const notifications = await Notification.find(query)
@@ -198,7 +205,11 @@ router.get("/notifications", requireSignIn, async (req, res) => {
 // Mark Notifications as Read
 router.put("/notifications/mark-read", requireSignIn, async (req, res) => {
   try {
-    const user = await user_model.findById(req.user._id);
+    const user = await user_model.findById(req.user._id).lean();
+    if (!user) {
+      return res.status(200).send({ success: true });
+    }
+
     const isAdminUser = user.role === 1;
     const query = isAdminUser ? { forAdmin: true } : { userId: req.user._id };
 

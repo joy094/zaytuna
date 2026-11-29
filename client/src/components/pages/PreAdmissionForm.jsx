@@ -152,6 +152,7 @@ export default function PreAdmissionForm({ onNavigate }) {
     setErrorMsg(""); // আগের কোনো এরর থাকলে ক্লিয়ার করবে
 
     // ================= STEP 1: Child Info Validation =================
+    // ================= STEP 1: Child Info Validation =================
     if (currentStep === 0) {
       const { dob, classSought, fullName, gender, quranLevel } =
         formData.childInfo;
@@ -161,15 +162,21 @@ export default function PreAdmissionForm({ onNavigate }) {
         return setErrorMsg("Please fill all required fields in Step 1.");
       }
 
-      const ageIn2027 = calculateAge(dob);
-      if (classSought === "Play" && ageIn2027 < 4)
-        return setErrorMsg("Play group needs minimum 4 years by Jan 1, 2027.");
-      if (classSought === "Nursery" && ageIn2027 < 5)
-        return setErrorMsg("Nursery needs minimum 5 years by Jan 1, 2027.");
-      if (classSought === "KG" && ageIn2027 < 6)
-        return setErrorMsg("KG needs minimum 6 years by Jan 1, 2027.");
-      if (classSought === "Grade 1" && ageIn2027 < 7)
-        return setErrorMsg("Grade 1 needs minimum 7 years by Jan 1, 2027.");
+      const ENABLE_AGE_LIMIT = false; // আপাতত বন্ধ রাখতে false; পরে চালু করতে true করুন
+
+      if (ENABLE_AGE_LIMIT) {
+        const ageIn2027 = calculateAge(dob);
+        if (classSought === "Play" && ageIn2027 < 4)
+          return setErrorMsg(
+            "Play group needs minimum 4 years by Jan 1, 2027.",
+          );
+        if (classSought === "Nursery" && ageIn2027 < 5)
+          return setErrorMsg("Nursery needs minimum 5 years by Jan 1, 2027.");
+        if (classSought === "KG" && ageIn2027 < 6)
+          return setErrorMsg("KG needs minimum 6 years by Jan 1, 2027.");
+        if (classSought === "Grade 1" && ageIn2027 < 7)
+          return setErrorMsg("Grade 1 needs minimum 7 years by Jan 1, 2027.");
+      }
     }
 
     // ================= STEP 2: Family Info Validation =================
