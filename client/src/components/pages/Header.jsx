@@ -70,7 +70,7 @@ const Header = () => {
       path: "/media",
       dropdown: [
         { name: "Parenting Sessions", path: "/media/parenting" },
-        { name: "Halaqah", path: "/media/halaqah" },
+        { name: "MZI Family Tarbiyah and Halaqah", path: "https://www.aispk.org/programs/tarbiyah/" },
         { name: "Training", path: "/media/training" },
         { name: "Photo Gallery", path: "/media/photos" },
         { name: "Video Gallery", path: "/media/videos" },

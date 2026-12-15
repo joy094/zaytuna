@@ -75,6 +75,7 @@ const App = () => (
     <Route path="/academic" element={<Academic />} />
     <Route path="/tahfiz" element={<Tahfiz />} />
     <Route path="/tarbiyah" element={<Tarbiyah />} />
+    
     <Route path="/admissions" element={<Addmission />} />
     <Route path="/notice" element={<Notice />} />
     <Route path="/register" element={<Register />} />
